@@ -121,7 +121,7 @@ var params = new URLSearchParams(location.search);
 var eqId = params.get('eq') || '';
 // 관리자 비밀번호: 원문이 아니라 해시만 둡니다. 생성 방법은 안내 참고.
 var ADMIN_SALT = 'equip-rec-2026';
-var ADMIN_HASH = '072a44a44ac00453e1d4393ea36afe6f3dacc8b60bc4b8c82acc25b72287e3e1'; // 예: 'a3f1...' (64자리 16진수)
+var ADMIN_HASH = ''; // 예: 'a3f1...' (64자리 16진수)
 
 function lsGet(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -160,7 +160,8 @@ function save(){ lsSet('rec.events', state.events); }
 function setMsg(t){ state.msg = t; var el=document.getElementById('msg'); if(el) el.textContent = t; }
 function trackOf(step){ return step===MACHINE_STEP ? '장비' : '사람'; }
 function itemsText(items){ return (items||[]).map(function(i){ return i.kind+' '+i.count; }).join(', '); }
-function unsentCount(){ return state.events.filter(function(e){ return e.confirmed && !e.sent; }).length; }
+// 화면에 세는 숫자는 '완료저장 건'만 (단계별 기록은 세지 않음)
+function unsentCount(){ return state.events.filter(function(e){ return e.confirmed && !e.sent && e.step===FINAL_STEP && e.type==='완료'; }).length; }
 function findEvent(id){ for(var i=0;i<state.events.length;i++){ if(state.events[i].id===id) return state.events[i]; } return null; }
 
 // ===== 세션 (작업자 + 장비 + 완료저장 전까지) =====
@@ -393,7 +394,7 @@ function pendingRing(){
   return '<div class="pbox"><div class="ring-wrap">' +
     '<svg class="ring'+spin+'" viewBox="0 0 56 56" aria-hidden="true"><circle class="track" cx="28" cy="28" r="23"/><circle class="arc" cx="28" cy="28" r="23"/></svg>' +
     '<div class="ring-num">'+n+'</div></div>' +
-    '<div>건 전송 대기' + (state.sending ? '<div class="muted">서버로 보내는 중...</div>' : '') + '</div></div>';
+    '<div>완료저장 건 · 전송 대기' + (state.sending ? '<div class="muted">서버로 보내는 중...</div>' : '') + '</div></div>';
 }
 
 // ===== 작업자 화면 =====
@@ -422,11 +423,11 @@ function stepRow(s, st){
     return '<div class="step steprow"><div class="grow"><div class="skel w1"></div><div class="skel w2"></div></div><div class="skel sw"></div></div>';
   }
   if(st==='done'){
-    return '<div class="step steprow"><div class="grow">'+name+'<div class="status">완료 · '+hm(doneTimeIn(s))+'</div></div>' +
+    return '<div class="step steprow"><div class="grow">'+name+'<div class="status">완료</div></div>' +
       '<button class="switch" disabled role="switch" aria-checked="false" aria-label="'+esc(s)+' 완료"><span></span></button></div>';
   }
   var on = st==='running';
-  var status = on ? '<div class="status live">진행 중 · '+hm(startTimeIn(s))+' 시작 · 끄면 완료</div>' : '<div class="status">대기 · 켜면 시작</div>';
+  var status = on ? '<div class="status live">진행 중</div>' : '<div class="status">대기</div>';
   return '<div class="step steprow"><div class="grow">'+name+status+'</div>' +
     '<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(s)+'" onclick="toggleStep(\''+s+'\')"><span></span></button></div>';
 }
@@ -450,8 +451,9 @@ function viewEquip(){
     return e.worker===state.worker && e.equipment===eqId && e.confirmed && e.step===FINAL_STEP && e.type==='완료' && localDate(e.time)===todayStr();
   }).length;
   var h = '<div class="card"><span class="tag">'+esc(info.id)+'</span><h2 style="margin:6px 0">'+esc(info.name)+'</h2>' +
-    '<p class="muted">작업자: '+esc(state.worker)+' · '+device()+' · 오늘 완료저장 '+todayDone+'회</p>'+mismatch+'</div>';
+    '<p class="muted">작업자: '+esc(state.worker)+' · '+device()+'</p>'+mismatch+'</div>';
 
+  h += doneSummary();
   h += '<div class="card"><h2 style="margin-top:0">작업 단계</h2><p class="muted">순서대로 진행합니다. 장비정리를 완료저장해야 전송 대상이 됩니다.</p>';
   STEPS.forEach(function(s){ h += stepRow(s, stepState(s)); });
   h += '</div>';
@@ -579,12 +581,12 @@ function viewAdmin(){
   var h = '<div class="card"><div style="margin-bottom:8px"><button class="small" onclick="adminLogout()">작업자 화면으로</button></div>' + pendingRing() +
     (old ? '<p class="warn">2일 넘게 미전송된 기록이 '+old+'건 있습니다.</p>' : '') +
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
-    '<div class="row" style="margin-top:8px"><button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button><button onclick="exportCsv()">CSV 저장</button></div>' +
+    '<div class="row" style="margin-top:8px"><button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button><button onclick="exportCsv()">전체 CSV</button><button onclick="exportDoneCsv()">완료저장 CSV</button></div>' +
     '<div style="margin-top:8px"><button class="danger" onclick="clearAll()"'+(state.sending?' disabled':'')+'>'+TRASH_ICON+' 저장된 기록 전체 삭제</button></div></div>';
   h += unsentList();
   h += draftList();
   h += equipSummary();
-  h += sentTable();
+  h += allTable();
   return h;
 }
 
@@ -625,6 +627,52 @@ function bindSwipe(){
       }
     });
   })(els[k]); }
+}
+
+// 작업자 화면: 오늘 이 장비의 완료저장 내역 (아이템/갯수만)
+function doneSummary(){
+  var list = state.events.filter(function(e){
+    return e.worker===state.worker && e.equipment===eqId && e.confirmed && e.step===FINAL_STEP && e.type==='완료' && localDate(e.time)===todayStr();
+  });
+  var h = '<div class="card"><h2 style="margin-top:0">오늘 완료저장 <span class="muted">'+list.length+'건</span></h2>';
+  if(!list.length) return h + '<p class="muted">아직 없습니다.</p></div>';
+  list.forEach(function(e){
+    h += '<div class="status">'+esc(itemsText((e.qty||{}).items) || '-')+(e.memo?' · '+esc(e.memo):'')+'</div>';
+  });
+  return h + '</div>';
+}
+
+// 관리자 화면: 전체 기록 표 (모든 날짜, 모든 단계)
+function allTable(){
+  var list = state.events.slice().sort(function(a,b){ return a.time<b.time ? 1 : -1; });
+  var h = '<div class="card" style="overflow-x:auto"><h2 style="margin-top:0">전체 기록 <span class="muted">'+list.length+'건</span></h2>';
+  if(!list.length) return h + '<p class="muted">기록이 없습니다.</p></div>';
+  h += '<table><tr><th>날짜</th><th>시각</th><th>작업자</th><th>장비</th><th>단계</th><th>구분</th><th>아이템</th><th>상태</th></tr>';
+  list.forEach(function(e){
+    var info = eqInfo(e.equipment) || {name:e.equipment};
+    var st = !e.confirmed ? '미확정' : (e.sent ? '전송완료' : '전송대기');
+    h += '<tr><td>'+localDate(e.time)+'</td><td>'+hm(e.time)+'</td><td>'+esc(e.worker)+'</td><td>'+esc(info.name)+'</td><td>'+esc(e.step)+'</td><td>'+esc(e.type)+'</td><td>'+esc(itemsText((e.qty||{}).items))+'</td><td>'+st+(e.editedAt?' · 수정':'')+'</td></tr>';
+  });
+  return h + '</table></div>';
+}
+
+// CSV 다운로드 (엑셀에서 한글이 깨지지 않도록 BOM 포함)
+function csvDownload(list, tag){
+  var cols = ['id','session','worker','equipment_id','equipment_name','track','step','type','time','items','memo','confirmed','sent','sentAt','editedAt','device'];
+  var rows = [cols.join(',')];
+  list.forEach(function(e){
+    var info = eqInfo(e.equipment) || {};
+    var vals = [e.id,e.sessionId,e.worker,e.equipment,info.name,e.track,e.step,e.type,e.time,itemsText((e.qty||{}).items),e.memo,e.confirmed,e.sent,e.sentAt,e.editedAt,e.device];
+    rows.push(vals.map(function(v){ v = v==null?'':String(v); return '"'+v.replace(/"/g,'""')+'"'; }).join(','));
+  });
+  var blob = new Blob(['﻿'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'records_' + tag + '_' + todayStr() + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function exportDoneCsv(){
+  csvDownload(state.events.filter(function(e){ return e.confirmed && e.step===FINAL_STEP && e.type==='완료'; }), 'done');
 }
 
 // ===== 관리자 인증 =====
