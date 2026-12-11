@@ -118,8 +118,10 @@ var TRASH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 
 // ===== 상태 =====
 var params = new URLSearchParams(location.search);
-var IS_ADMIN = params.get('admin') === '1';
 var eqId = params.get('eq') || '';
+// 관리자 비밀번호: 원문이 아니라 해시만 둡니다. 생성 방법은 안내 참고.
+var ADMIN_SALT = 'equip-rec-2026';
+var ADMIN_HASH = ''; // 예: 'a3f1...' (64자리 16진수)
 
 function lsGet(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -133,7 +135,8 @@ var state = {
   edit: null,          // 관리자 수정 중인 기록의 임시값
   emsg: '',
   msg: '',
-  sending: false
+  sending: false,
+  admin: sessionAdmin()
 };
 if(!Array.isArray(state.events)) state.events = [];
 // 이전 버전 기록 호환: 확정 표시와 세션 번호가 없으면 채움
@@ -461,6 +464,7 @@ function workerFooter(){
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
     '<button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button>' +
     (eqId ? '<div style="margin-top:8px"><button class="ghost" onclick="location.href=location.pathname">장비 목록으로</button></div>' : '') +
+    '<div style="margin-top:8px"><button class="ghost" onclick="openAdminLogin()">관리자</button></div>' +
     '</div>';
 }
 
@@ -572,7 +576,7 @@ function sentTable(){
 
 function viewAdmin(){
   var old = state.events.filter(function(e){ return e.confirmed && !e.sent && Date.now() - new Date(e.time).getTime() > DAY_MS; }).length;
-  var h = '<div class="card">' + pendingRing() +
+  var h = '<div class="card"><div style="margin-bottom:8px"><button class="small" onclick="adminLogout()">작업자 화면으로</button></div>' + pendingRing() +
     (old ? '<p class="warn">2일 넘게 미전송된 기록이 '+old+'건 있습니다.</p>' : '') +
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
     '<div class="row" style="margin-top:8px"><button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button><button onclick="exportCsv()">CSV 저장</button></div>' +
@@ -623,15 +627,41 @@ function bindSwipe(){
   })(els[k]); }
 }
 
+// ===== 관리자 인증 =====
+function sessionAdmin(){ try{ return sessionStorage.getItem('rec.admin')==='1'; }catch(e){ return false; } }
+function hashPw(pw){
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(ADMIN_SALT+':'+pw)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+  });
+}
+function openAdminLogin(){
+  if(!ADMIN_HASH){ alert('관리자 비밀번호가 아직 설정되지 않았습니다.'); return; }
+  if(!window.crypto || !crypto.subtle){ alert('HTTPS 주소로 열어야 관리자 화면을 쓸 수 있습니다.'); return; }
+  var pw = prompt('관리자 비밀번호를 입력하세요');
+  if(pw===null) return;
+  hashPw(pw).then(function(h){
+    if(h!==ADMIN_HASH){ alert('비밀번호가 맞지 않습니다.'); return; }
+    state.admin = true;
+    try{ sessionStorage.setItem('rec.admin','1'); }catch(e){}
+    render();
+  });
+}
+function adminLogout(){
+  state.admin = false; state.edit = null; state.emsg = '';
+  try{ sessionStorage.removeItem('rec.admin'); }catch(e){}
+  render();
+}
+
 function render(){
   var app = document.getElementById('app');
   var title = document.getElementById('title');
-  if(IS_ADMIN){
+  if(state.admin){
     title.innerHTML = '장비 작업 기록 <span class="muted">관리자</span>';
     app.innerHTML = viewAdmin();
     bindSwipe();
     return;
   }
+  title.innerHTML = '장비 작업 기록 <span class="muted">시범</span>';
   if(!state.worker){ app.innerHTML = viewSetup(); return; }
   app.innerHTML = eqId ? viewEquip() : viewList();
 }
