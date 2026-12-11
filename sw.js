@@ -1,6 +1,6 @@
 // 오프라인 사용을 위한 캐시. 화면 파일을 한 번 받아 두면 네트워크 없이 열립니다.
 // 화면을 수정해 배포할 때는 CACHE 이름을 올려야 기기에 새 버전이 반영됩니다.
-var CACHE = 'rec-v19';
+var CACHE = 'rec-v20';
 var FILES = ['./', './index.html'];
 
 self.addEventListener('install', function(e){

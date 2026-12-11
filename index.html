@@ -86,7 +86,8 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 </div>
 <script>
 // ===== 설정 =====
-var SYNC_URL = ''; // Apps Script 웹앱 주소. 연결 전에는 비워 둡니다.
+var SYNC_URL = 'https://script.google.com/macros/s/AKfycbyvTuEGU6KHwqJR00QrLg9_qdC7no_xEehyvW_JdpcEsqRZQAqwSka2oJxjYiY4lE_G/exec'; // Apps Script 웹앱 주소. 연결 전에는 비워 둡니다.
+var SYNC_TOKEN = 'Zaq1xSw23EdC4rFvbGt5'; // 서버 Code.gs의 SYNC_TOKEN과 같은 값으로 입력합니다.
 var WORKERS = ['김신애','김윤미','이유빈','홍세민','장미','김민주'];
 var EQUIP = [
   {id:'E01',name:'자동 비중-안톤파',worker:'김신애'},
@@ -409,7 +410,15 @@ function syncNow(){
   fetch(SYNC_URL, {
     method:'POST',
     headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body: JSON.stringify({events: unsent})
+    body: JSON.stringify({
+      token: SYNC_TOKEN,
+      events: unsent.map(function(e){
+        var m = EQUIP.filter(function(x){ return x.id===e.equipment; })[0] || {};
+        var o = {}; for (var k in e) o[k] = e[k];
+        o.equipment_name = m.name || '';
+        return o;
+      })
+    })
   })
   .then(function(r){ return r.json(); })
   .then(function(j){
