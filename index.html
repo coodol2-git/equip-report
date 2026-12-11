@@ -42,13 +42,13 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .switch.on{background:var(--blue)}
 .switch.on span{left:28px}
 .switch:disabled{opacity:.45;cursor:default}
-.seg{position:relative;display:flex;flex:none;padding:4px;overflow:hidden;border:1px solid var(--blue);border-radius:999px;background:var(--card)}
-.seg-pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--blue);transform:translateX(0);opacity:1;transition:transform .6s cubic-bezier(.3,1.15,.5,1),opacity .3s;pointer-events:none;z-index:0}
-.seg-pill.end{transform:translateX(calc(100% + 4px))}
+.seg{position:relative;display:flex;flex:none;box-sizing:border-box;height:40px;padding:1px;overflow:hidden;border:1px solid var(--blue);border-radius:999px;background:var(--card)}
+.seg-pill{position:absolute;top:1px;bottom:1px;left:1px;width:calc(50% - 2px);border-radius:999px;background:var(--blue);transform:translateX(0);opacity:1;transition:transform .6s cubic-bezier(.2,.8,.3,1),opacity .3s;transition:transform .6s linear(0 0%,.133 7.1%,.386 14.3%,.631 21.4%,.816 28.6%,.933 35.7%,.996 42.9%,1.009 50%,1.011 57.1%,1.009 64.3%,1.005 71.4%,1.002 85.7%,1 100%),opacity .3s;pointer-events:none;z-index:0}
+.seg-pill.end{transform:translateX(calc(100% + 2px))}
 .seg-pill.none{opacity:0}
 .seg-pill.go{animation:stretch .55s ease-out}
-.seg button{position:relative;z-index:1;flex:1;border:0;border-radius:999px;margin:0;padding:8px 14px;width:auto;font-size:14px;font-weight:normal;background:transparent;color:var(--blue);transition:color .35s}
-@keyframes stretch{0%{scale:1 1}40%{scale:1.08 .97}100%{scale:1 1}}
+.seg button{position:relative;z-index:1;flex:1;border:0;border-radius:999px;margin:0;padding:0 21px;height:100%;display:flex;align-items:center;justify-content:center;line-height:1;width:auto;font-size:17px;font-weight:normal;background:transparent;color:var(--blue);transition:color .35s}
+@keyframes stretch{0%{scale:1 1}40%{scale:1.02 .96}100%{scale:1 1}}
 .seg button.sel{color:#fff;font-weight:bold}
 .seg button:disabled:not(.sel){color:var(--sub);opacity:.5}
 .seg button.sel:disabled{opacity:1}
@@ -132,7 +132,7 @@ var params = new URLSearchParams(location.search);
 var eqId = params.get('eq') || '';
 // 관리자 비밀번호: 원문이 아니라 해시만 둡니다. 생성 방법은 안내 참고.
 var ADMIN_SALT = 'equip-rec-2026';
-var ADMIN_HASH = '072a44a44ac00453e1d4393ea36afe6f3dacc8b60bc4b8c82acc25b72287e3e1'; // 예: 'a3f1...' (64자리 16진수)
+var ADMIN_HASH = ''; // 예: 'a3f1...' (64자리 16진수)
 
 function lsGet(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
