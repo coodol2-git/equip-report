@@ -136,7 +136,9 @@ var state = {
   emsg: '',
   msg: '',
   sending: false,
-  admin: sessionAdmin()
+  admin: sessionAdmin(),
+  wedit: null,         // 작업자 화면에서 수정 중인 전송 대기 완료저장 건
+  wemsg: ''
 };
 if(!Array.isArray(state.events)) state.events = [];
 // 이전 버전 기록 호환: 확정 표시와 세션 번호가 없으면 채움
@@ -231,13 +233,14 @@ function toggleStep(step){
 }
 
 // ===== 아이템 입력 줄 (작업자 화면, 관리자 수정 화면 공통) =====
+function rowsOf(target){ return target==='edit' ? state.edit.rows : (target==='wedit' ? state.wedit.rows : state.qty.rows); }
 function rowSet(target, i, key, val, rerender){
-  var rows = target==='edit' ? state.edit.rows : state.qty.rows;
+  var rows = rowsOf(target);
   rows[i][key] = val;
   if(rerender) render();
 }
 function addRowTo(target){
-  var rows = target==='edit' ? state.edit.rows : state.qty.rows;
+  var rows = rowsOf(target);
   rows.push({kind:'',count:''});
   render();
 }
@@ -463,7 +466,7 @@ function viewEquip(){
 }
 
 function workerFooter(){
-  return '<div class="card">' + pendingRing() +
+  return '<div class="card">' + pendingDoneList() + pendingRing() +
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
     '<button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button>' +
     (eqId ? '<div style="margin-top:8px"><button class="ghost" onclick="location.href=location.pathname">장비 목록으로</button></div>' : '') +
@@ -673,6 +676,59 @@ function csvDownload(list, tag){
 }
 function exportDoneCsv(){
   csvDownload(state.events.filter(function(e){ return e.confirmed && e.step===FINAL_STEP && e.type==='완료'; }), 'done');
+}
+
+// ===== 작업자: 전송 대기 완료저장 수정 =====
+function pendingDoneList(){
+  var list = state.events.filter(function(e){
+    return e.worker===state.worker && e.confirmed && !e.sent && e.step===FINAL_STEP && e.type==='완료';
+  }).slice().reverse();
+  if(!list.length) return '';
+  var h = '<div class="sub"><div class="muted">전송 대기 완료저장 · '+list.length+'건</div>';
+  list.forEach(function(e){
+    if(state.wedit && state.wedit.id===e.id){ h += weditForm(e); return; }
+    var info = eqInfo(e.equipment) || {name:e.equipment};
+    h += '<div class="row" style="align-items:center;margin:8px 0">' +
+      '<div style="flex:1;min-width:0"><div class="stepname" style="font-size:15px">'+esc(info.name)+'</div>' +
+      '<div class="status">'+esc(itemsText((e.qty||{}).items) || '-')+(e.memo?' · '+esc(e.memo):'')+'</div></div>' +
+      '<button class="small" style="flex:none;width:auto" onclick="openWEdit(\''+e.id+'\')">수정</button></div>';
+  });
+  return h + '</div>';
+}
+function weditForm(e){
+  var d = state.wedit;
+  var info = eqInfo(e.equipment) || {name:e.equipment};
+  return '<div class="editbox"><div class="stepname" style="font-size:15px">'+esc(info.name)+'</div>' +
+    '<div class="muted" style="margin-top:6px">아이템 갯수</div>' +
+    d.rows.map(function(r,i){ return itemRow(r, i, 'wedit'); }).join('') +
+    '<div style="margin:4px 0 8px"><button class="small" onclick="addRowTo(\'wedit\')">+</button></div>' +
+    '<input placeholder="메모" value="'+esc(d.memo)+'" oninput="state.wedit.memo=this.value" style="margin-bottom:8px">' +
+    (state.wemsg ? '<p class="warn">'+esc(state.wemsg)+'</p>' : '') +
+    '<div class="row"><button class="primary" onclick="saveWEdit()">저장</button><button class="ghost" onclick="cancelWEdit()">취소</button></div></div>';
+}
+function openWEdit(id){
+  var e = findEvent(id); if(!e) return;
+  state.wedit = {
+    id: id,
+    rows: (e.qty && e.qty.items && e.qty.items.length)
+      ? e.qty.items.map(function(i){ return {kind:i.kind, count:String(i.count)}; })
+      : [{kind:'',count:''}],
+    memo: e.memo || ''
+  };
+  state.wemsg = '';
+  render();
+}
+function cancelWEdit(){ state.wedit = null; state.wemsg = ''; render(); }
+function saveWEdit(){
+  var d = state.wedit, e = d && findEvent(d.id);
+  if(!e) return;
+  var r = rowsToItems(d.rows);
+  if(r.error){ state.wemsg = r.error; render(); return; }
+  e.qty = {items: r.items};
+  e.memo = d.memo.trim();
+  e.editedAt = nowIso();
+  state.wedit = null; state.wemsg = '';
+  save(); render();
 }
 
 // ===== 관리자 인증 =====
