@@ -121,7 +121,7 @@ var params = new URLSearchParams(location.search);
 var eqId = params.get('eq') || '';
 // 관리자 비밀번호: 원문이 아니라 해시만 둡니다. 생성 방법은 안내 참고.
 var ADMIN_SALT = 'equip-rec-2026';
-var ADMIN_HASH = '072a44a44ac00453e1d4393ea36afe6f3dacc8b60bc4b8c82acc25b72287e3e1'; // 예: 'a3f1...' (64자리 16진수)
+var ADMIN_HASH = ''; // 예: 'a3f1...' (64자리 16진수)
 
 function lsGet(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -341,6 +341,7 @@ function clearAll(){
 function pickWorker(){
   var v = document.getElementById('wsel').value;
   if(!v) return;
+  if(v==='__admin__'){ openAdminLogin(); return; }
   state.worker = v; lsSet('rec.worker', v); render();
 }
 function changeWorker(){ state.worker=''; lsSet('rec.worker',''); render(); }
@@ -397,7 +398,7 @@ function pendingRing(){
 
 // ===== 작업자 화면 =====
 function viewSetup(){
-  var opts = '<option value="">선택</option>' + WORKERS.map(function(w){ return '<option value="'+esc(w)+'">'+esc(w)+'</option>'; }).join('');
+  var opts = '<option value="">선택</option>' + WORKERS.map(function(w){ return '<option value="'+esc(w)+'">'+esc(w)+'</option>'; }).join('') + '<option value="__admin__">관리자</option>';
   return '<div class="card"><h2 style="margin-top:0">처음 한 번만 선택</h2>' +
     '<p class="muted">이 휴대폰으로 기록할 본인 이름을 고르세요.</p>' +
     '<select id="wsel">'+opts+'</select>' +
@@ -464,7 +465,6 @@ function workerFooter(){
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
     '<button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button>' +
     (eqId ? '<div style="margin-top:8px"><button class="ghost" onclick="location.href=location.pathname">장비 목록으로</button></div>' : '') +
-    '<div style="margin-top:8px"><button class="ghost" onclick="openAdminLogin()">관리자</button></div>' +
     '</div>';
 }
 
