@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="장비 기록">
 <title>장비 작업 기록 (시범)</title>
 <style>
-:root{--bg:#f7f7f5;--card:#fff;--text:#222;--sub:#666;--line:#ddd;--blue:#185FA5;--red:#A32D2D;--track:#bbb}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--card:#2a2a28;--text:#eee;--sub:#aaa;--line:#444;--track:#666}}
+:root{--bg:#f7f7f5;--card:#fff;--text:#222;--sub:#666;--line:#ddd;--blue:#185FA5;--red:#A32D2D;--track:#bbb;--amber:#854F0B}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--card:#2a2a28;--text:#eee;--sub:#aaa;--line:#444;--track:#666;--amber:#EF9F27}}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:16px}
@@ -17,7 +17,8 @@ h2{font-size:17px;margin:12px 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .muted{color:var(--sub);font-size:13px;margin:4px 0}
 .warn{color:var(--red);font-size:14px}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#EEE;color:#333}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#EEE;color:#333;margin-right:4px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#FAEEDA;color:#633806;font-weight:bold}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:14px;width:100%;margin:0;text-align:center;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -54,7 +55,6 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .ring.spin{animation:spin 1s linear infinite}
 @keyframes spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 .ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px}
-/* 스와이프 목록 */
 .swipe{position:relative;overflow:hidden;border-radius:10px;margin-bottom:8px}
 .swipe .front{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .act{position:absolute;top:0;bottom:0;width:96px;display:flex}
@@ -64,6 +64,7 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .act button.edit{background:var(--blue);color:#fff}
 .act button.del{background:var(--red);color:#fff}
 .editbox{border:1px solid var(--blue);border-radius:10px;padding:12px;margin-bottom:8px;background:var(--card)}
+.sub{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
 </style>
@@ -110,6 +111,7 @@ var EQUIP = [
 var STEPS = ['시료준비','측정준비','장비측정','결과확인','장비정리'];
 var MACHINE_STEP = '장비측정';
 var FINAL_STEP = '장비정리';
+var ITEM_KINDS = ['수성','유성','기타'];
 var DAY_MS = 2*24*60*60*1000;
 var SWIPE_W = 96;
 var TRASH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
@@ -134,6 +136,11 @@ var state = {
   sending: false
 };
 if(!Array.isArray(state.events)) state.events = [];
+// 이전 버전 기록 호환: 확정 표시와 세션 번호가 없으면 채움
+state.events.forEach(function(e){
+  if(e.confirmed===undefined) e.confirmed = true;
+  if(!e.sessionId) e.sessionId = 'legacy-' + e.id;
+});
 
 // ===== 유틸 =====
 function eqInfo(id){ for(var i=0;i<EQUIP.length;i++){ if(EQUIP[i].id===id) return EQUIP[i]; } return null; }
@@ -150,51 +157,60 @@ function save(){ lsSet('rec.events', state.events); }
 function setMsg(t){ state.msg = t; var el=document.getElementById('msg'); if(el) el.textContent = t; }
 function trackOf(step){ return step===MACHINE_STEP ? '장비' : '사람'; }
 function itemsText(items){ return (items||[]).map(function(i){ return i.kind+' '+i.count; }).join(', '); }
-function unsentCount(){ return state.events.filter(function(e){ return !e.sent; }).length; }
+function unsentCount(){ return state.events.filter(function(e){ return e.confirmed && !e.sent; }).length; }
 function findEvent(id){ for(var i=0;i<state.events.length;i++){ if(state.events[i].id===id) return state.events[i]; } return null; }
 
-// ===== 기록 로직 =====
-function addEvent(step, type, qty, memo){
+// ===== 세션 (작업자 + 장비 + 완료저장 전까지) =====
+// 완료저장 전의 기록은 '미확정'이며 전송되지 않습니다.
+function curSession(){
+  for(var i=state.events.length-1;i>=0;i--){
+    var e = state.events[i];
+    if(e.worker===state.worker && e.equipment===eqId && !e.confirmed) return e.sessionId;
+  }
+  return null;
+}
+function sessEvents(sid){ return state.events.filter(function(e){ return e.sessionId===sid; }); }
+function lastIn(evs, step){
+  for(var i=evs.length-1;i>=0;i--){ if(evs[i].step===step) return evs[i]; }
+  return null;
+}
+function doneTimeIn(step){
+  var sid = curSession(); if(!sid) return null;
+  var e = lastIn(sessEvents(sid), step);
+  return (e && e.type==='완료') ? e.time : null;
+}
+function startTimeIn(step){
+  var sid = curSession(); if(!sid) return null;
+  var e = lastIn(sessEvents(sid), step);
+  return (e && e.type==='시작') ? e.time : null;
+}
+function stepState(step){
+  var sid = curSession(), evs = sid ? sessEvents(sid) : [];
+  var cur = -1;
+  for(var i=0;i<STEPS.length;i++){
+    var le = lastIn(evs, STEPS[i]);
+    if(!(le && le.type==='완료')){ cur = i; break; }
+  }
+  var idx = STEPS.indexOf(step);
+  if(cur===-1 || idx<cur) return 'done';
+  if(idx>cur) return 'locked';
+  var last = lastIn(evs, step);
+  return (last && last.type==='시작') ? 'running' : 'ready';
+}
+
+function addEvent(step, type, qty, memo, sid){
   state.events.push({
-    id: uid(), worker: state.worker, equipment: eqId,
+    id: uid(), sessionId: sid, worker: state.worker, equipment: eqId,
     track: trackOf(step), step: step, type: type, time: nowIso(),
     qty: qty || null, memo: memo || '',
-    sent: false, sentAt: null, device: device(), editedAt: null
+    confirmed: false, sent: false, sentAt: null, editedAt: null, device: device()
   });
   save();
 }
 
-function lastEvent(step){
-  for(var i=state.events.length-1;i>=0;i--){
-    var e = state.events[i];
-    if(e.worker===state.worker && e.equipment===eqId && e.step===step) return e;
-  }
-  return null;
-}
-function isOpen(step){ var e=lastEvent(step); return !!e && e.type==='시작'; }
-function startTimeOf(step){ var e=lastEvent(step); return (e && e.type==='시작') ? e.time : null; }
-function doneTimeToday(step){
-  for(var i=state.events.length-1;i>=0;i--){
-    var e = state.events[i];
-    if(e.worker===state.worker && e.equipment===eqId && e.step===step && e.type==='완료' && localDate(e.time)===todayStr()) return e.time;
-  }
-  return null;
-}
-
-function firstPendingIndex(){
-  for(var i=0;i<STEPS.length;i++){ if(!doneTimeToday(STEPS[i])) return i; }
-  return -1;
-}
-function stepState(step){
-  var cur = firstPendingIndex(), i = STEPS.indexOf(step);
-  if(cur===-1 || i<cur) return 'done';
-  if(i>cur) return 'locked';
-  return isOpen(step) ? 'running' : 'ready';
-}
-
 function toggleStep(step){
   var st = stepState(step);
-  if(st==='ready'){ addEvent(step, '시작'); render(); return; }
+  if(st==='ready'){ addEvent(step, '시작', null, '', curSession() || uid()); render(); return; }
   if(st==='running'){
     if(step===FINAL_STEP){
       if(!state.pendingEnd){
@@ -205,45 +221,64 @@ function toggleStep(step){
       render();
       return;
     }
-    addEvent(step, '완료');
+    addEvent(step, '완료', null, '', curSession());
     render();
   }
 }
 
-function setRow(i, key, val){ state.qty.rows[i][key] = val; }
-function addRow(){ state.qty.rows.push({kind:'',count:''}); render(); }
-
-// rows → items 변환 (공통). 실패 시 null과 메시지 반환
+// ===== 아이템 입력 줄 (작업자 화면, 관리자 수정 화면 공통) =====
+function rowSet(target, i, key, val, rerender){
+  var rows = target==='edit' ? state.edit.rows : state.qty.rows;
+  rows[i][key] = val;
+  if(rerender) render();
+}
+function addRowTo(target){
+  var rows = target==='edit' ? state.edit.rows : state.qty.rows;
+  rows.push({kind:'',count:''});
+  render();
+}
+function itemRow(r, i, target){
+  var etc = r.kind==='기타';
+  var kindOpts = '<option value="">아이템</option>' + ITEM_KINDS.map(function(k){
+    return '<option'+(r.kind===k?' selected':'')+'>'+k+'</option>';
+  }).join('');
+  return '<div class="pair"><select onchange="rowSet(\''+target+'\','+i+',\'kind\',this.value,true)">'+kindOpts+'</select>' +
+    (etc
+      ? '<input type="text" placeholder="예: 3개, 2 set" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">'
+      : '<input type="number" inputmode="numeric" min="0" step="1" placeholder="갯수" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">') +
+    '</div>';
+}
+// 입력 줄 → items. 기타는 텍스트 그대로, 수성/유성은 숫자
 function rowsToItems(rows){
   var items = [], bad = false;
   rows.forEach(function(r){
-    var hasKind = !!r.kind, hasCount = r.count!=='' && r.count!=null;
-    if(hasKind && hasCount){ items.push({kind:r.kind, count:Number(r.count)}); }
-    else if(hasKind || hasCount){ bad = true; }
+    var k = !!r.kind, c = String(r.count==null?'':r.count).trim();
+    if(k && c!==''){ items.push({kind:r.kind, count: r.kind==='기타' ? c : Number(c)}); }
+    else if(k || c!==''){ bad = true; }
   });
-  if(bad) return {error:'비어 있는 칸이 있습니다. 수성/유성과 갯수를 모두 입력하거나 해당 줄을 지워 주세요.'};
-  if(!items.length) return {error:'수성/유성과 갯수를 한 줄 이상 입력하세요.'};
+  if(bad) return {error:'비어 있는 칸이 있습니다. 아이템과 갯수를 모두 입력하거나 해당 줄을 지워 주세요.'};
+  if(!items.length) return {error:'아이템과 갯수를 한 줄 이상 입력하세요.'};
   return {items: items};
 }
 
+// 장비정리 완료저장 = 세션 확정 (이때부터 전송 대상)
 function confirmEnd(){
   if(!state.pendingEnd || !state.qty) return;
   var r = rowsToItems(state.qty.rows);
   if(r.error){ state.qmsg = r.error; render(); return; }
-  addEvent(FINAL_STEP, '완료', {items: r.items}, state.qty.memo.trim());
+  var sid = curSession();
+  addEvent(FINAL_STEP, '완료', {items: r.items}, state.qty.memo.trim(), sid);
+  state.events.forEach(function(e){ if(e.sessionId===sid) e.confirmed = true; });
+  save();
   state.pendingEnd = false; state.qty = null; state.qmsg = '';
   render();
 }
 
-// ===== 관리자: 전송 대기 기록 수정 / 삭제 =====
+// ===== 관리자: 기록 수정 / 삭제 =====
 function openEdit(id){
   var e = findEvent(id); if(!e) return;
   state.edit = {
-    id: id,
-    time: hm(e.time),
-    step: e.step,
-    type: e.type,
-    memo: e.memo || '',
+    id: id, time: hm(e.time), step: e.step, type: e.type, memo: e.memo || '',
     rows: (e.qty && e.qty.items && e.qty.items.length)
       ? e.qty.items.map(function(i){ return {kind:i.kind, count:String(i.count)}; })
       : [{kind:'',count:''}]
@@ -252,10 +287,7 @@ function openEdit(id){
   render();
 }
 function cancelEdit(){ state.edit = null; state.emsg = ''; render(); }
-// 입력 값만 갱신 (rerender 필요 여부 지정)
 function eSet(key, val, rerender){ state.edit[key] = val; if(rerender) render(); }
-function eRow(i, key, val){ state.edit.rows[i][key] = val; }
-function eAddRow(){ state.edit.rows.push({kind:'',count:''}); render(); }
 
 function saveEdit(){
   var d = state.edit, e = findEvent(d.id);
@@ -272,9 +304,7 @@ function saveEdit(){
   var t = new Date(e.time);
   t.setHours(Number(m[1]), Number(m[2]), 0, 0);
   e.time = t.toISOString();
-  e.step = d.step;
-  e.track = trackOf(d.step);
-  e.type = d.type;
+  e.step = d.step; e.track = trackOf(d.step); e.type = d.type;
   e.memo = String(d.memo || '').trim();
   e.qty = qty;
   e.editedAt = nowIso();
@@ -282,13 +312,18 @@ function saveEdit(){
   save(); render();
 }
 
+// 확정되어 전송 대기 중인 기록 1건 삭제
 function deleteEvent(id){
-  state.events = state.events.filter(function(e){ return !(e.id===id && !e.sent); });
+  state.events = state.events.filter(function(e){ return !(e.id===id && e.confirmed && !e.sent); });
   if(state.edit && state.edit.id===id) state.edit = null;
   save(); render();
 }
-
-// 저장된 기록 전체 삭제
+// 미확정 세션 전체 삭제
+function deleteSession(sid){
+  if(!confirm('완료저장되지 않은 작업을 삭제합니다. 계속할까요?')) return;
+  state.events = state.events.filter(function(e){ return !(e.sessionId===sid && !e.confirmed); });
+  save(); render();
+}
 function clearAll(){
   if(state.sending) return;
   if(!confirm('저장된 기록을 모두 삭제합니다. 전송되지 않은 기록도 지워지며 되돌릴 수 없습니다. 계속할까요?')) return;
@@ -307,10 +342,10 @@ function pickWorker(){
 }
 function changeWorker(){ state.worker=''; lsSet('rec.worker',''); render(); }
 
-// ===== 전송 =====
+// ===== 전송 (확정된 기록만) =====
 function syncNow(){
   if(state.sending) return;
-  var unsent = state.events.filter(function(e){ return !e.sent; });
+  var unsent = state.events.filter(function(e){ return e.confirmed && !e.sent; });
   if(!unsent.length){ setMsg('전송할 기록이 없습니다.'); render(); return; }
   if(!SYNC_URL){ setMsg('서버 주소가 아직 없습니다. 기록은 이 휴대폰에 저장되어 있습니다.'); render(); return; }
   if(!navigator.onLine){ setMsg('네트워크가 연결되면 다시 눌러 주세요.'); render(); return; }
@@ -334,12 +369,11 @@ function syncNow(){
 }
 
 function exportCsv(){
-  var cols = ['id','worker','equipment_id','equipment_name','track','step','type','time','qty_items','memo','sent','sentAt','editedAt','device'];
+  var cols = ['id','session','worker','equipment_id','equipment_name','track','step','type','time','items','memo','confirmed','sent','sentAt','editedAt','device'];
   var rows = [cols.join(',')];
   state.events.forEach(function(e){
     var info = eqInfo(e.equipment) || {};
-    var q = e.qty || {};
-    var vals = [e.id,e.worker,e.equipment,info.name,e.track,e.step,e.type,e.time,itemsText(q.items),e.memo,e.sent,e.sentAt,e.editedAt,e.device];
+    var vals = [e.id,e.sessionId,e.worker,e.equipment,info.name,e.track,e.step,e.type,e.time,itemsText((e.qty||{}).items),e.memo,e.confirmed,e.sent,e.sentAt,e.editedAt,e.device];
     rows.push(vals.map(function(v){ v = v==null?'':String(v); return '"'+v.replace(/"/g,'""')+'"'; }).join(','));
   });
   var blob = new Blob(['﻿'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'});
@@ -349,7 +383,6 @@ function exportCsv(){
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-// 전송 대기 건수 (프로세싱 링)
 function pendingRing(){
   var n = unsentCount();
   var spin = state.sending ? ' spin' : '';
@@ -385,28 +418,21 @@ function stepRow(s, st){
     return '<div class="step steprow"><div class="grow"><div class="skel w1"></div><div class="skel w2"></div></div><div class="skel sw"></div></div>';
   }
   if(st==='done'){
-    return '<div class="step steprow"><div class="grow">'+name+'<div class="status">완료 · '+hm(doneTimeToday(s))+'</div></div>' +
+    return '<div class="step steprow"><div class="grow">'+name+'<div class="status">완료 · '+hm(doneTimeIn(s))+'</div></div>' +
       '<button class="switch" disabled role="switch" aria-checked="false" aria-label="'+esc(s)+' 완료"><span></span></button></div>';
   }
   var on = st==='running';
-  var status = on ? '<div class="status live">진행 중 · '+hm(startTimeOf(s))+' 시작 · 끄면 완료</div>' : '<div class="status">대기 · 켜면 시작</div>';
+  var status = on ? '<div class="status live">진행 중 · '+hm(startTimeIn(s))+' 시작 · 끄면 완료</div>' : '<div class="status">대기 · 켜면 시작</div>';
   return '<div class="step steprow"><div class="grow">'+name+status+'</div>' +
     '<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(s)+'" onclick="toggleStep(\''+s+'\')"><span></span></button></div>';
 }
 
 function quantityPanel(){
   var q = state.qty;
-  var rows = q.rows.map(function(r,i){
-    return '<div class="pair"><select onchange="setRow('+i+',\'kind\',this.value)">' +
-      '<option value="">수성/유성</option>' +
-      '<option value="수성"'+(r.kind==='수성'?' selected':'')+'>수성</option>' +
-      '<option value="유성"'+(r.kind==='유성'?' selected':'')+'>유성</option>' +
-      '</select>' +
-      '<input type="number" inputmode="numeric" min="0" step="1" placeholder="갯수" value="'+esc(r.count)+'" oninput="setRow('+i+',\'count\',this.value)"></div>';
-  }).join('');
+  var rows = q.rows.map(function(r,i){ return itemRow(r, i, 'qty'); }).join('');
   return '<div class="card" style="border-color:#185FA5"><h2 style="margin-top:0">장비정리 완료 · 아이템 갯수</h2>' +
     rows +
-    '<div style="margin:4px 0 12px"><button class="small" onclick="addRow()">+</button></div>' +
+    '<div style="margin:4px 0 12px"><button class="small" onclick="addRowTo(\'qty\')">+</button></div>' +
     '<input id="q_m" placeholder="메모" value="'+esc(q.memo)+'" oninput="state.qty.memo=this.value" style="margin-bottom:12px">' +
     (state.qmsg ? '<p class="warn">'+esc(state.qmsg)+'</p>' : '') +
     '<button class="primary" onclick="confirmEnd()">완료저장</button></div>';
@@ -416,10 +442,13 @@ function viewEquip(){
   var info = eqInfo(eqId);
   if(!info) return '<div class="card warn">등록되지 않은 장비 번호입니다: '+esc(eqId)+'</div>' + workerFooter();
   var mismatch = info.worker!==state.worker ? '<p class="warn">이 장비는 '+esc(info.worker)+' 담당입니다. 본인 장비가 맞는지 확인하세요.</p>' : '';
+  var todayDone = state.events.filter(function(e){
+    return e.worker===state.worker && e.equipment===eqId && e.confirmed && e.step===FINAL_STEP && e.type==='완료' && localDate(e.time)===todayStr();
+  }).length;
   var h = '<div class="card"><span class="tag">'+esc(info.id)+'</span><h2 style="margin:6px 0">'+esc(info.name)+'</h2>' +
-    '<p class="muted">작업자: '+esc(state.worker)+' · '+device()+'</p>'+mismatch+'</div>';
+    '<p class="muted">작업자: '+esc(state.worker)+' · '+device()+' · 오늘 완료저장 '+todayDone+'회</p>'+mismatch+'</div>';
 
-  h += '<div class="card"><h2 style="margin-top:0">작업 단계</h2><p class="muted">순서대로 진행합니다. 완료된 단계의 다음 단계가 열립니다.</p>';
+  h += '<div class="card"><h2 style="margin-top:0">작업 단계</h2><p class="muted">순서대로 진행합니다. 장비정리를 완료저장해야 전송 대상이 됩니다.</p>';
   STEPS.forEach(function(s){ h += stepRow(s, stepState(s)); });
   h += '</div>';
 
@@ -448,14 +477,8 @@ function editForm(e){
     '<option'+(d.type==='시작'?' selected':'')+'>시작</option><option'+(d.type==='완료'?' selected':'')+'>완료</option></select>';
   if(isFinal){
     h += '<div class="muted" style="margin-top:8px">아이템 갯수</div>' +
-      d.rows.map(function(r,i){
-        return '<div class="pair"><select onchange="eRow('+i+',\'kind\',this.value)">' +
-          '<option value="">수성/유성</option>' +
-          '<option value="수성"'+(r.kind==='수성'?' selected':'')+'>수성</option>' +
-          '<option value="유성"'+(r.kind==='유성'?' selected':'')+'>유성</option></select>' +
-          '<input type="number" inputmode="numeric" min="0" step="1" value="'+esc(r.count)+'" oninput="eRow('+i+',\'count\',this.value)"></div>';
-      }).join('') +
-      '<div style="margin:4px 0 8px"><button class="small" onclick="eAddRow()">+</button></div>';
+      d.rows.map(function(r,i){ return itemRow(r, i, 'edit'); }).join('') +
+      '<div style="margin:4px 0 8px"><button class="small" onclick="addRowTo(\'edit\')">+</button></div>';
   }
   h += '<label class="muted" style="display:block;margin-top:8px">메모</label><input value="'+esc(d.memo)+'" oninput="eSet(\'memo\',this.value,false)">' +
     (state.emsg ? '<p class="warn">'+esc(state.emsg)+'</p>' : '') +
@@ -464,9 +487,9 @@ function editForm(e){
 }
 
 function unsentList(){
-  var list = state.events.filter(function(e){ return !e.sent; }).slice().reverse();
+  var list = state.events.filter(function(e){ return e.confirmed && !e.sent; }).slice().reverse();
   var h = '<div class="card"><h2 style="margin-top:0">전송 대기 목록 <span class="muted">'+list.length+'건</span></h2>' +
-    '<p class="muted">오른쪽으로 밀면 수정, 왼쪽으로 밀면 삭제입니다. 항목을 누르면 원래 위치로 돌아갑니다.</p>';
+    '<p class="muted">완료저장된 기록입니다. 오른쪽으로 밀면 수정, 왼쪽으로 밀면 삭제입니다.</p>';
   if(!list.length) return h + '<p class="muted">전송 대기 기록이 없습니다.</p></div>';
   list.forEach(function(e){
     if(state.edit && state.edit.id===e.id){ h += editForm(e); return; }
@@ -482,10 +505,64 @@ function unsentList(){
   return h + '</div>';
 }
 
+// 미확정 세션 (완료저장 전): 전송되지 않음
+function draftList(){
+  var map = {}, order = [];
+  state.events.forEach(function(e){
+    if(e.confirmed) return;
+    if(!map[e.sessionId]){ map[e.sessionId] = {first:e, last:e}; order.push(e.sessionId); }
+    else { map[e.sessionId].last = e; }
+  });
+  var h = '<div class="card"><h2 style="margin-top:0">진행 중 · 미완료 작업 <span class="muted">'+order.length+'건</span></h2>' +
+    '<p class="muted">장비정리 완료저장 전까지는 전송되지 않습니다.</p>';
+  if(!order.length) return h + '<p class="muted">진행 중인 작업이 없습니다.</p></div>';
+  order.forEach(function(sid){
+    var s = map[sid], info = eqInfo(s.first.equipment) || {name:s.first.equipment};
+    h += '<div class="sub"><div><b>'+esc(s.first.worker)+'</b> · '+esc(info.name)+'</div>' +
+      '<div class="status">시작 '+mdhm(s.first.time)+' · 마지막 '+esc(s.last.step)+' '+esc(s.last.type)+'</div>' +
+      '<div style="margin-top:6px"><button class="small" onclick="deleteSession(\''+sid+'\')">이 작업 삭제</button></div></div>';
+  });
+  return h + '</div>';
+}
+
+// 오늘 장비별 현황: 장비측정 구간을 세션별로 보고, 겹치면 경합 표시
+function equipSummary(){
+  var evs = state.events.filter(function(e){ return e.confirmed && localDate(e.time)===todayStr(); });
+  if(!evs.length) return '';
+  var byEq = {}, eqOrder = [];
+  evs.forEach(function(e){ if(!byEq[e.equipment]){ byEq[e.equipment] = []; eqOrder.push(e.equipment); } byEq[e.equipment].push(e); });
+  var h = '<div class="card"><h2 style="margin-top:0">오늘 장비별 현황</h2><p class="muted">장비측정 구간이 다른 작업과 겹치면 경합으로 표시합니다.</p>';
+  eqOrder.forEach(function(eqid){
+    var info = eqInfo(eqid) || {name:eqid};
+    var list = byEq[eqid], sids = [], ivs = [];
+    list.forEach(function(e){ if(sids.indexOf(e.sessionId)<0) sids.push(e.sessionId); });
+    sids.forEach(function(sid){
+      var ms = list.filter(function(e){ return e.sessionId===sid && e.step===MACHINE_STEP; }).sort(function(a,b){ return a.time<b.time?-1:1; });
+      var st = ms.filter(function(e){ return e.type==='시작'; })[0], en = null;
+      if(st){ en = ms.filter(function(e){ return e.type==='완료' && e.time>=st.time; })[0] || null; }
+      var who = (list.filter(function(e){ return e.sessionId===sid; })[0]||{}).worker || '';
+      ivs.push({sid:sid, worker:who, s: st?Date.parse(st.time):null, e: en?Date.parse(en.time):null, sTime: st?st.time:null, eTime: en?en.time:null, conflict:false});
+    });
+    for(var i=0;i<ivs.length;i++){ for(var j=i+1;j<ivs.length;j++){
+      var a = ivs[i], b = ivs[j];
+      if(a.s!=null && a.e!=null && b.s!=null && b.e!=null && a.s<b.e && b.s<a.e){ a.conflict = true; b.conflict = true; }
+    } }
+    h += '<div class="sub"><div><b>'+esc(info.name)+'</b></div>';
+    ivs.forEach(function(v){
+      var range = v.sTime && v.eTime
+        ? hm(v.sTime)+' ~ '+hm(v.eTime)+' ('+Math.round((Date.parse(v.eTime)-Date.parse(v.sTime))/60000)+'분)'
+        : '장비측정 기록 없음';
+      h += '<div class="status">'+esc(v.worker)+' · '+range+(v.conflict?' <span class="badge">경합</span>':'')+'</div>';
+    });
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+
 function sentTable(){
   var rows = state.events.filter(function(e){ return e.sent && localDate(e.time)===todayStr(); });
-  if(!rows.length) return '<div class="card"><p class="muted">오늘 전송 완료된 기록이 없습니다.</p></div>';
-  var h = '<div class="card" style="overflow-x:auto"><h2 style="margin-top:0">오늘 전송 완료 <span class="muted">'+rows.length+'건</span></h2><table><tr><th>시각</th><th>작업자</th><th>장비</th><th>단계</th><th>구분</th><th>수량</th></tr>';
+  if(!rows.length) return '';
+  var h = '<div class="card" style="overflow-x:auto"><h2 style="margin-top:0">오늘 전송 완료 <span class="muted">'+rows.length+'건</span></h2><table><tr><th>시각</th><th>작업자</th><th>장비</th><th>단계</th><th>구분</th><th>아이템</th></tr>';
   rows.slice().reverse().forEach(function(e){
     var info = eqInfo(e.equipment) || {name:e.equipment};
     h += '<tr><td>'+hm(e.time)+'</td><td>'+esc(e.worker)+'</td><td>'+esc(info.name)+'</td><td>'+esc(e.step)+'</td><td>'+esc(e.type)+'</td><td>'+esc(itemsText((e.qty||{}).items))+'</td></tr>';
@@ -494,13 +571,15 @@ function sentTable(){
 }
 
 function viewAdmin(){
-  var old = state.events.filter(function(e){ return !e.sent && Date.now() - new Date(e.time).getTime() > DAY_MS; }).length;
+  var old = state.events.filter(function(e){ return e.confirmed && !e.sent && Date.now() - new Date(e.time).getTime() > DAY_MS; }).length;
   var h = '<div class="card">' + pendingRing() +
     (old ? '<p class="warn">2일 넘게 미전송된 기록이 '+old+'건 있습니다.</p>' : '') +
     '<p class="muted" id="msg">'+esc(state.msg)+'</p>' +
     '<div class="row" style="margin-top:8px"><button onclick="syncNow()"'+(state.sending?' disabled':'')+'>서버로 보내기</button><button onclick="exportCsv()">CSV 저장</button></div>' +
     '<div style="margin-top:8px"><button class="danger" onclick="clearAll()"'+(state.sending?' disabled':'')+'>'+TRASH_ICON+' 저장된 기록 전체 삭제</button></div></div>';
   h += unsentList();
+  h += draftList();
+  h += equipSummary();
   h += sentTable();
   return h;
 }
