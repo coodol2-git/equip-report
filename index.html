@@ -42,10 +42,17 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .switch.on{background:var(--blue)}
 .switch.on span{left:28px}
 .switch:disabled{opacity:.45;cursor:default}
-.seg{display:flex;flex:none;border:1px solid var(--blue);border-radius:999px;overflow:hidden;background:var(--card)}
-.seg button{border:0;border-radius:0;margin:0;padding:8px 14px;width:auto;font-size:14px;font-weight:normal;background:transparent;color:var(--blue)}
-.seg button+button{border-left:1px solid var(--blue)}
-.seg button.sel{background:var(--blue);color:#fff;font-weight:bold}
+.seg{position:relative;display:flex;flex:none;padding:3px;border:1px solid var(--blue);border-radius:999px;background:var(--card)}
+.seg-pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--blue);transform:translateX(0);opacity:1;transition:transform .55s cubic-bezier(.34,1.56,.64,1),opacity .3s;pointer-events:none;z-index:0}
+.seg-pill.end{transform:translateX(calc(100% + 3px))}
+.seg-pill.none{opacity:0}
+.seg-pill.go{animation:stretch .55s ease-out}
+.seg-tag{position:absolute;top:-11px;right:-6px;z-index:2;font-size:12px;font-weight:bold;background:#EF9F27;color:#412402;padding:2px 8px;border-radius:999px;pointer-events:none}
+.seg-tag.pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1) .35s both}
+.seg button{position:relative;z-index:1;flex:1;border:0;border-radius:999px;margin:0;padding:8px 14px;width:auto;font-size:14px;font-weight:normal;background:transparent;color:var(--blue);transition:color .35s}
+@keyframes stretch{0%{scale:1 1}40%{scale:1.22 .92}100%{scale:1 1}}
+@keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.seg button.sel{color:#fff;font-weight:bold}
 .seg button:disabled:not(.sel){color:var(--sub);opacity:.5}
 .seg button.sel:disabled{opacity:1}
 .skel{height:14px;border-radius:7px;background:var(--line);margin:8px 0;animation:pulse 1.4s ease-in-out infinite}
@@ -118,6 +125,8 @@ var STEPS = ['시료준비','측정준비','장비측정','결과확인','장비
 var MACHINE_STEP = '장비측정';
 var FINAL_STEP = '장비정리';
 var ITEM_KINDS = ['수성','유성','기타'];
+var TAG_TEXT = '-20%'; // 완료 시 튀어나오는 태그 문구 (임시)
+var segPos = {};       // 단계별 알약 위치 (화면 전환 애니메이션용, 메모리에만 보관)
 var DAY_MS = 2*24*60*60*1000;
 var SWIPE_W = 96;
 var TRASH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
@@ -235,6 +244,20 @@ function toggleStep(step){
     }
     addEvent(step, '완료', null, '', curSession());
     render();
+  }
+}
+
+// 렌더 후 알약 이동 애니메이션 실행 (이전 위치 → 새 위치)
+function playSeg(){
+  var els = document.querySelectorAll('.seg-pill[data-from]');
+  for(var i=0;i<els.length;i++){
+    var el = els[i], f = el.getAttribute('data-from'), t = el.getAttribute('data-to');
+    if(f===t) continue;
+    el.style.transition = 'none';
+    el.className = 'seg-pill ' + f;
+    void el.offsetWidth; // 이전 위치를 먼저 그린 뒤
+    el.style.transition = '';
+    el.className = 'seg-pill ' + t + ' go';
   }
 }
 
@@ -452,12 +475,18 @@ function stepRow(s, st){
   if(st==='locked'){
     return '<div class="step steprow"><div class="grow"><div class="skel w1"></div><div class="skel w2"></div></div><div class="skel sw"></div></div>';
   }
+  var to = st==='running' ? 'start' : (st==='done' ? 'end' : 'none');
+  var from = segPos[s] || 'none';
+  segPos[s] = to;
+  var justDone = from==='start' && to==='end';
   var status = st==='done' ? '<div class="status">완료</div>'
              : (st==='running' ? '<div class="status live">진행 중</div>' : '<div class="status">대기</div>');
+  var pill = '<span class="seg-pill '+from+'" data-from="'+from+'" data-to="'+to+'"></span>';
   var sBtn = '<button class="'+(st==='running'?'sel':'')+'"'+(st==='ready'?'':' disabled')+' onclick="segStart(\''+s+'\')">시작</button>';
   var dBtn = '<button class="'+(st==='done'?'sel':'')+'"'+(st==='running'?'':' disabled')+' onclick="segDone(\''+s+'\')">완료</button>';
+  var tag = st==='done' ? '<span class="seg-tag'+(justDone?' pop':'')+'">'+esc(TAG_TEXT)+'</span>' : '';
   return '<div class="step steprow"><div class="grow">'+name+status+'</div>' +
-    '<div class="seg" role="group" aria-label="'+esc(s)+' 시작 또는 완료">'+sBtn+dBtn+'</div></div>';
+    '<div class="seg" role="group" aria-label="'+esc(s)+' 시작 또는 완료">'+pill+sBtn+dBtn+tag+'</div></div>';
 }
 
 function quantityPanel(){
@@ -793,6 +822,7 @@ function render(){
   title.innerHTML = '장비 작업 기록 <span class="muted">시범</span>';
   if(!state.worker){ app.innerHTML = viewSetup(); return; }
   app.innerHTML = eqId ? viewEquip() : viewList();
+  playSeg();
 }
 
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }
