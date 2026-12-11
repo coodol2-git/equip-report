@@ -42,6 +42,12 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .switch.on{background:var(--blue)}
 .switch.on span{left:28px}
 .switch:disabled{opacity:.45;cursor:default}
+.seg{display:flex;flex:none;border:1px solid var(--blue);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;margin:0;padding:8px 14px;width:auto;font-size:14px;font-weight:normal;background:transparent;color:var(--blue)}
+.seg button+button{border-left:1px solid var(--blue)}
+.seg button.sel{background:var(--blue);color:#fff;font-weight:bold}
+.seg button:disabled:not(.sel){color:var(--sub);opacity:.5}
+.seg button.sel:disabled{opacity:1}
 .skel{height:14px;border-radius:7px;background:var(--line);margin:8px 0;animation:pulse 1.4s ease-in-out infinite}
 .skel.w1{width:40%;height:18px}
 .skel.w2{width:65%}
@@ -230,6 +236,27 @@ function toggleStep(step){
     addEvent(step, '완료', null, '', curSession());
     render();
   }
+}
+
+// 세그먼트: 왼쪽 시작, 오른쪽 완료
+function segStart(step){
+  if(stepState(step)!=='ready') return;
+  addEvent(step, '시작', null, '', curSession() || uid());
+  render();
+}
+function segDone(step){
+  if(stepState(step)!=='running') return;
+  if(step===FINAL_STEP){
+    if(!state.pendingEnd){
+      state.pendingEnd = true;
+      state.qty = {rows:[{kind:'',count:''}], memo:''};
+      state.qmsg = '';
+    }
+    render();
+    return;
+  }
+  addEvent(step, '완료', null, '', curSession());
+  render();
 }
 
 // ===== 아이템 입력 줄 (작업자 화면, 관리자 수정 화면 공통) =====
@@ -425,14 +452,12 @@ function stepRow(s, st){
   if(st==='locked'){
     return '<div class="step steprow"><div class="grow"><div class="skel w1"></div><div class="skel w2"></div></div><div class="skel sw"></div></div>';
   }
-  if(st==='done'){
-    return '<div class="step steprow"><div class="grow">'+name+'<div class="status">완료</div></div>' +
-      '<button class="switch" disabled role="switch" aria-checked="false" aria-label="'+esc(s)+' 완료"><span></span></button></div>';
-  }
-  var on = st==='running';
-  var status = on ? '<div class="status live">진행 중</div>' : '<div class="status">대기</div>';
+  var status = st==='done' ? '<div class="status">완료</div>'
+             : (st==='running' ? '<div class="status live">진행 중</div>' : '<div class="status">대기</div>');
+  var sBtn = '<button class="'+(st==='running'?'sel':'')+'"'+(st==='ready'?'':' disabled')+' onclick="segStart(\''+s+'\')">시작</button>';
+  var dBtn = '<button class="'+(st==='done'?'sel':'')+'"'+(st==='running'?'':' disabled')+' onclick="segDone(\''+s+'\')">완료</button>';
   return '<div class="step steprow"><div class="grow">'+name+status+'</div>' +
-    '<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(s)+'" onclick="toggleStep(\''+s+'\')"><span></span></button></div>';
+    '<div class="seg" role="group" aria-label="'+esc(s)+' 시작 또는 완료">'+sBtn+dBtn+'</div></div>';
 }
 
 function quantityPanel(){
