@@ -52,6 +52,50 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 .seg button.sel{color:#fff;font-weight:bold}
 .seg button:disabled:not(.sel){color:var(--sub);opacity:.5}
 .seg button.sel:disabled{opacity:1}
+/* 작업 단계: 시작/완료 개별 알약 (글자 16px) */
+.sbtn{width:auto;flex:none;margin:0;font-size:16px;line-height:1;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#9AA3AF;font-weight:normal}
+.sbtn.ready{border-color:#2F6FD0;color:#2F6FD0}
+.sbtn.sel{background:#2F6FD0;border-color:#2F6FD0;color:#fff;font-weight:600}
+.sbtn:disabled{cursor:default}
+.sbtn.undo{box-shadow:0 0 0 2px #fff,0 0 0 3px #2F6FD0}
+/* 장비 목록 토글: 아래 화살표 원형 버튼 */
+.eqtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:6px 0;margin:6px 0 8px;color:var(--ink);text-align:left}
+.eqarrow{width:32px;height:32px;border-radius:50%;border:1px solid #2F6FD0;color:#2F6FD0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;transition:transform .25s ease;flex:none}
+.eqtoggle[aria-expanded="true"] .eqarrow{transform:rotate(180deg)}
+.steprow .btns{display:flex;gap:8px;flex:none}
+.steprow .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.steprow .stepname{font-size:16px}
+.ind{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.ind.done{color:#0F9F6E;font-weight:600}
+.ind.live{color:#2F6FD0;font-weight:600}
+.ind.wait{color:#10B981}
+.ind.lock{color:#9AA3AF}
+.check{width:18px;height:18px;border-radius:50%;background:#0F9F6E;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.dots{display:inline-flex;gap:3px;align-items:center;height:14px}
+.dots i{width:5px;height:5px;border-radius:50%;background:#2F6FD0;box-shadow:0 0 6px rgba(47,111,208,.7);animation:sbbounce 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}
+.dots i:nth-child(3){animation-delay:.3s}
+@keyframes sbbounce{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-4px);opacity:1}}
+.pulse{display:inline-flex;gap:3px;align-items:center;height:14px}
+.pulse i{width:5px;height:5px;border-radius:50%;background:#10B981;animation:sbpulse 1.6s infinite ease-in-out}
+.pulse i:nth-child(2){animation-delay:.2s}
+.pulse i:nth-child(3){animation-delay:.4s}
+@keyframes sbpulse{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.15);opacity:1}}
+.steprow.wait{padding:12px;margin:0 0 8px;border:1px solid rgba(16,185,129,.55);border-radius:14px;box-shadow:0 0 0 1px rgba(16,185,129,.18),0 0 18px rgba(16,185,129,.18)}
+.steprow.locked{opacity:.55}
+/* 아이템 줄: 왼쪽으로 밀면 del 원형 버튼, + 는 마지막 줄 오른쪽 끝 */
+.rwrap{position:relative;overflow:hidden;border-radius:10px;margin-bottom:8px}
+.ritem{position:relative;z-index:1;display:flex;align-items:center;gap:8px;background:var(--card);transition:transform .25s ease;touch-action:pan-y}
+.ritem>select{flex:0 0 130px;width:130px}
+.ritem>input{flex:1;min-width:0;width:auto}
+.rdel{position:absolute;top:0;bottom:0;right:0;width:64px;display:flex;align-items:center;justify-content:center;z-index:0}
+.rdelbtn{width:40px;height:40px;padding:0;margin:0;border:0;border-radius:50%;background:#E5484D;color:#fff;font-size:12px;font-weight:700}
+.rplus{flex:0 0 40px;width:40px;height:40px;padding:0;margin:0;border-radius:50%;border:1px solid #2F6FD0;background:var(--card);color:#2F6FD0;font-size:22px;line-height:1;font-weight:normal}
+.sbar{position:relative;display:flex;gap:6px;padding:0 7.5px;margin:0 0 12px}
+.schip{position:relative;z-index:1;flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:14px;line-height:1;padding:6.5px 6px;border-radius:999px;background:transparent;color:#9AA3AF;border:1px solid #DDE2E9;transition:color .35s}
+.schip.on{color:#FFFFFF;border-color:transparent;font-weight:600}
+.schip .sn{display:inline-block;margin-right:4px}
+.shl{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:999px;background:#2F6FD0;z-index:0;transition:left .5s cubic-bezier(.2,.8,.3,1),width .5s cubic-bezier(.2,.8,.3,1);transition:left .6s linear(0 0%,.133 7.1%,.386 14.3%,.631 21.4%,.816 28.6%,.933 35.7%,.996 42.9%,1.009 50%,1.011 57.1%,1.009 64.3%,1.005 71.4%,1.002 85.7%,1 100%),width .6s linear(0 0%,.133 7.1%,.386 14.3%,.631 21.4%,.816 28.6%,.933 35.7%,.996 42.9%,1.009 50%,1.011 57.1%,1.009 64.3%,1.005 71.4%,1.002 85.7%,1 100%)}
 #scanov{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #scanvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scan-frame{position:relative;width:70vmin;height:70vmin;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
@@ -10197,7 +10241,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
 <script>
 // ===== 설정 =====
-var SYNC_URL = 'https://script.google.com/macros/s/AKfycbyvTuEGU6KHwqJR00QrLg9_qdC7no_xEehyvW_JdpcEsqRZQAqwSka2oJxjYiY4lE_G/exec'; // Apps Script 웹앱 주소. 연결 전에는 비워 둡니다.
+var SYNC_URL = ''; // Apps Script 웹앱 주소. 연결 전에는 비워 둡니다.
 var SYNC_TOKEN = 'Zaq1xSw23EdC4rFvbGt5'; // 서버 Code.gs의 SYNC_TOKEN과 같은 값으로 입력합니다.
 var WORKERS = ['김신애','김윤미','이유빈','홍세민','장미','김민주'];
 var EQUIP = [
@@ -10324,7 +10368,26 @@ function stepState(step){
   if(cur===-1 || idx<cur) return 'done';
   if(idx>cur) return 'locked';
   var last = lastIn(evs, step);
-  return (last && last.type==='시작') ? 'running' : 'ready';
+  // 시작취소 이후는 준비, 완료취소 이후는 진행 중 (되돌리기 기록 반영)
+  return (last && (last.type==='시작' || last.type==='완료취소')) ? 'running' : 'ready';
+}
+
+// 가장 최근 동작 (되돌리기는 이 동작에만 허용)
+function lastAction(){
+  var sid = curSession(); if(!sid) return null;
+  var evs = sessEvents(sid);
+  return evs.length ? evs[evs.length-1] : null;
+}
+// 되돌리기 기록을 반영한 유효 기록 (취소된 시작/완료를 제외)
+function effectiveEvents(list){
+  var out = [];
+  list.forEach(function(e){
+    if(e.type==='시작취소' || e.type==='완료취소'){
+      var base = e.type==='시작취소' ? '시작' : '완료';
+      for(var i=out.length-1;i>=0;i--){ if(out[i].step===e.step && out[i].type===base){ out.splice(i,1); break; } }
+    } else out.push(e);
+  });
+  return out;
 }
 
 function addEvent(step, type, qty, memo, sid){
@@ -10353,6 +10416,17 @@ function toggleStep(step){
     addEvent(step, '완료', null, '', curSession());
     render();
   }
+}
+
+// 같은 버튼을 다시 누르면 가장 최근 동작을 되돌림 (기록은 남기고 '취소' 기록을 추가)
+function undoLast(step){
+  var la = lastAction();
+  if(!la || la.step!==step) return;
+  if(la.type==='시작') addEvent(step, '시작취소', null, '', curSession());
+  else if(la.type==='완료' && !la.confirmed) addEvent(step, '완료취소', null, '', curSession());
+  else return;
+  state.pendingEnd = false; state.qty = null; state.qmsg = '';
+  render();
 }
 
 // 렌더 후 알약 이동 애니메이션 실행 (이전 위치 → 새 위치)
@@ -10402,19 +10476,59 @@ function addRowTo(target){
   rows.push({kind:'',count:''});
   render();
 }
-function itemRow(r, i, target){
+// 아이템 줄: [유종][갯수][+(마지막 줄만)], 왼쪽으로 밀면 오른쪽 끝 del 버튼으로 삭제
+function itemRow(r, i, target, isLast){
   var etc = r.kind==='기타';
-  var kindOpts = '<option value="">아이템</option>' + ITEM_KINDS.map(function(k){
+  var kindOpts = '<option value="">유종</option>' + ITEM_KINDS.map(function(k){
     return '<option'+(r.kind===k?' selected':'')+'>'+k+'</option>';
   }).join('');
-  return '<div class="pair"><select onchange="rowSet(\''+target+'\','+i+',\'kind\',this.value,true)">'+kindOpts+'</select>' +
-    (etc
-      ? '<input type="text" placeholder="예: 3개, 2 set" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">'
-      : '<input type="number" inputmode="numeric" min="0" step="1" placeholder="갯수" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">') +
-    '</div>';
+  var plus = isLast ? '<button class="rplus" type="button" aria-label="아이템 줄 추가" onclick="addRowTo(\''+target+'\')">+</button>' : '';
+  return '<div class="rwrap">' +
+    '<div class="rdel"><button class="rdelbtn" type="button" onclick="delRowFrom(\''+target+'\','+i+')">del</button></div>' +
+    '<div class="ritem">' +
+      '<select onchange="rowSet(\''+target+'\','+i+',\'kind\',this.value,true)">'+kindOpts+'</select>' +
+      (etc
+        ? '<input type="text" placeholder="예: 3개, 2 set" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">'
+        : '<input type="number" inputmode="numeric" min="0" step="1" placeholder="갯수" value="'+esc(r.count)+'" oninput="rowSet(\''+target+'\','+i+',\'count\',this.value,false)">') +
+      plus +
+    '</div></div>';
 }
+function delRowFrom(target, i){
+  var rows = rowsOf(target);
+  rows.splice(i, 1);
+  if(!rows.length) rows.push({kind:'',count:''});
+  render();
+}
+// 줄 밀기(스와이프): 왼쪽으로 밀면 del 노출, 탭하면 닫힘
+var rswipe = { el: null, sx: 0, base: 0, moved: false };
+document.addEventListener('pointerdown', function(e){
+  var it = e.target.closest ? e.target.closest('.ritem') : null;
+  if(!it || e.target.closest('.rplus')) return;
+  rswipe.el = it; rswipe.sx = e.clientX; rswipe.base = it._x || 0; rswipe.moved = false;
+  it.style.transition = 'none';
+});
+document.addEventListener('pointermove', function(e){
+  var el = rswipe.el; if(!el) return;
+  var dx = e.clientX - rswipe.sx;
+  if(Math.abs(dx) > 6) rswipe.moved = true;
+  if(!rswipe.moved) return;
+  var x = Math.max(-64, Math.min(0, rswipe.base + dx));
+  el._x = x; el.style.transform = 'translateX(' + x + 'px)';
+});
+function rswipeEnd(){
+  var el = rswipe.el; if(!el) return;
+  rswipe.el = null;
+  el.style.transition = '';
+  var x;
+  if(rswipe.moved) x = (el._x < -32) ? -64 : 0;
+  else x = (el._x === -64) ? 0 : (el._x || 0);
+  el._x = x; el.style.transform = 'translateX(' + x + 'px)';
+}
+document.addEventListener('pointerup', rswipeEnd);
+document.addEventListener('pointercancel', rswipeEnd);
 // 입력 줄 → items. 기타는 텍스트 그대로, 수성/유성은 숫자
-function rowsToItems(rows){
+// allowEmpty: 장비정리 완료저장처럼 메모만으로도 저장할 때 true
+function rowsToItems(rows, allowEmpty){
   var items = [], bad = false;
   rows.forEach(function(r){
     var k = !!r.kind, c = String(r.count==null?'':r.count).trim();
@@ -10422,15 +10536,16 @@ function rowsToItems(rows){
     else if(k || c!==''){ bad = true; }
   });
   if(bad) return {error:'비어 있는 칸이 있습니다. 아이템과 갯수를 모두 입력하거나 해당 줄을 지워 주세요.'};
-  if(!items.length) return {error:'아이템과 갯수를 한 줄 이상 입력하세요.'};
+  if(!items.length && !allowEmpty) return {error:'아이템과 갯수를 한 줄 이상 입력하세요.'};
   return {items: items};
 }
 
 // 장비정리 완료저장 = 세션 확정 (이때부터 전송 대상)
 function confirmEnd(){
   if(!state.pendingEnd || !state.qty) return;
-  var r = rowsToItems(state.qty.rows);
+  var r = rowsToItems(state.qty.rows, true);
   if(r.error){ state.qmsg = r.error; render(); return; }
+  if(!r.items.length && !state.qty.memo.trim()){ state.qmsg = '아이템 또는 메모를 입력해 주세요.'; render(); return; }
   var sid = curSession();
   addEvent(FINAL_STEP, '완료', {items: r.items}, state.qty.memo.trim(), sid);
   state.events.forEach(function(e){ if(e.sessionId===sid) e.confirmed = true; });
@@ -10569,47 +10684,80 @@ function pendingRing(){
 // ===== 작업자 화면 =====
 function viewSetup(){
   var opts = '<option value="">선택</option>' + WORKERS.map(function(w){ return '<option value="'+esc(w)+'">'+esc(w)+'</option>'; }).join('') + '<option value="__admin__">관리자</option>';
-  return '<div class="card"><h2 style="margin-top:0">처음 한 번만 선택</h2>' +
+  return stepBar(1) + '<div class="card"><h2 style="margin-top:0">① 담당자 선택 (처음 한 번만)</h2>' +
     '<p class="muted">이 휴대폰으로 기록할 본인 이름을 고르세요.</p>' +
     '<select id="wsel">'+opts+'</select>' +
     '<div style="margin-top:8px"><button class="primary" onclick="pickWorker()">저장</button></div></div>';
 }
 
-function viewList(){
-  var mine = EQUIP.filter(function(e){ return e.worker===state.worker; });
-  var h = '<div class="card"><div class="row" style="margin:0"><div><b>'+esc(state.worker)+'</b> <span class="muted">담당 '+mine.length+'개 장비</span></div>' +
-    '<button class="small" onclick="changeWorker()">작업자 변경</button></div></div>';
-  h += '<div style="margin-bottom:12px"><button class="primary" onclick="openScan()">QR 라벨 촬영</button></div>';
-  h += '<h2>장비 선택</h2><p class="muted">장비 라벨의 QR을 찍으면 바로 열립니다. 여기서도 고를 수 있습니다.</p>';
-  mine.forEach(function(e){
-    h += '<div style="margin-bottom:8px"><button onclick="location.href=\'?eq='+esc(e.id)+'\'" style="text-align:left;font-weight:normal"><span class="tag">'+esc(e.id)+'</span> '+esc(e.name)+'</button></div>';
-  });
-  return h + workerFooter();
+// 상단 단계 알약: 현재 단계만 파란 알약으로 채우고, 단계가 바뀌면 알약이 스프링처럼 이동
+function stepBar(n){
+  var names = ['담당자', '장비 인식', '작업 단계'];
+  return '<div class="sbar"><div class="shl" data-to="'+n+'"></div>' + names.map(function(l, i){
+    return '<div class="schip'+(i+1===n?' on':'')+'"><span class="sn">'+(i+1)+'</span>'+l+'</div>';
+  }).join('') + '</div>';
+}
+var sbFrom = null;
+function playStepBar(){
+  var bar = document.querySelector('.sbar'); if(!bar) return;
+  var hl = bar.querySelector('.shl'); var chips = bar.querySelectorAll('.schip');
+  var to = parseInt(hl.getAttribute('data-to'), 10) - 1;
+  var from = (sbFrom===null) ? to : sbFrom;
+  sbFrom = to;
+  function put(i){ hl.style.left = chips[i].offsetLeft + 'px'; hl.style.width = chips[i].offsetWidth + 'px'; }
+  hl.style.transition = 'none'; put(from); void hl.offsetWidth;
+  hl.style.transition = ''; put(to);
 }
 
-function stepRow(s, st){
-  var name = '<div class="stepname">'+esc(s)+(s===MACHINE_STEP?' <span class="muted">장비 가동</span>':'')+'</div>';
-  if(st==='locked'){
-    return '<div class="step steprow"><div class="grow"><div class="skel w1"></div><div class="skel w2"></div></div><div class="skel sw"></div></div>';
+// 담당자 저장 후 장비 인식 화면 (QR 촬영이 기본, 직접 고르기는 보조)
+// 모든 작업자가 모든 장비를 선택할 수 있음 (담당 개념 없음)
+function viewList(){
+  var h = stepBar(2) + '<div class="card"><div class="row" style="margin:0"><div><b>'+esc(state.worker)+'</b> <span class="muted">작업자</span></div>' +
+    '<button class="small" onclick="changeWorker()">작업자 변경</button></div></div>';
+  h += '<div class="card"><h2 style="margin-top:0">② 장비 인식</h2>' +
+    '<p class="muted">장비 라벨의 QR을 찍거나, 아래에서 장비를 고르세요.</p>' +
+    '<button class="primary" onclick="openScan()">QR 라벨 촬영</button>' +
+    '<button class="eqtoggle" type="button" onclick="toggleEqList()" aria-expanded="'+(eqOpen?'true':'false')+'">' +
+      '<span class="section">장비 선택 <span class="muted" style="font-weight:normal">(전체 '+EQUIP.length+'개)</span></span>' +
+      '<span class="eqarrow" aria-hidden="true">▼</span></button>';
+  if(eqOpen){
+    EQUIP.forEach(function(e){
+      h += '<div style="margin-bottom:8px"><button onclick="location.href=\'?eq='+esc(e.id)+'\'" style="text-align:left;font-weight:normal"><span class="tag">'+esc(e.id)+'</span> '+esc(e.name)+'</button></div>';
+    });
   }
-  var to = st==='running' ? 'start' : (st==='done' ? 'end' : 'none');
-  var from = segPos[s] || 'none';
-  segPos[s] = to;
-  var status = st==='done' ? '<div class="status">완료</div>'
-             : (st==='running' ? '<div class="status live">진행 중</div>' : '<div class="status">대기</div>');
-  var pill = '<span class="seg-pill '+from+'" data-from="'+from+'" data-to="'+to+'"></span>';
-  var sBtn = '<button class="'+(st==='running'?'sel':'')+'"'+(st==='ready'?'':' disabled')+' onclick="segStart(\''+s+'\')">시작</button>';
-  var dBtn = '<button class="'+(st==='done'?'sel':'')+'"'+(st==='running'?'':' disabled')+' onclick="segDone(\''+s+'\')">완료</button>';
-  return '<div class="step steprow"><div class="grow">'+name+status+'</div>' +
-    '<div class="seg" role="group" aria-label="'+esc(s)+' 시작 또는 완료">'+pill+sBtn+dBtn+'</div></div>';
+  h += '</div>';
+  return h + workerFooter();
+}
+// 장비 목록 펼침/접힘 (화면 다시 그려도 유지되도록 메모리에 보관)
+var eqOpen = false;
+function toggleEqList(){ eqOpen = !eqOpen; render(); }
+
+// 작업 단계 행: 제목 오른쪽에 상태 표시, 시작/완료는 개별 알약
+function stepRow(s, st){
+  var name = '<span class="stepname">'+esc(s)+(s===MACHINE_STEP?' <span class="muted">장비 가동</span>':'')+'</span>';
+  var ind;
+  if(st==='done') ind = '<span class="ind done"><span class="check">✓</span>완료</span>';
+  else if(st==='running') ind = '<span class="ind live"><span class="dots"><i></i><i></i><i></i></span>진행 중</span>';
+  else if(st==='ready') ind = '<span class="ind wait"><span class="pulse"><i></i><i></i><i></i></span>다음 단계 준비 중</span>';
+  else ind = '<span class="ind lock">잠김</span>';
+  var cls = 'step steprow' + (st==='ready' ? ' wait' : (st==='locked' ? ' locked' : ''));
+  var la = lastAction();
+  var uS = st==='running' && !!la && la.step===s && la.type==='시작';
+  var uD = st==='done' && !!la && la.step===s && la.type==='완료' && !la.confirmed;
+  var sCls = uS ? 'sel undo' : (st==='running' ? 'sel' : (st==='ready' ? 'ready' : 'off'));
+  var dCls = uD ? 'sel undo' : (st==='done' ? 'sel' : (st==='running' ? 'ready' : 'off'));
+  var sOn = st==='ready' || uS, dOn = st==='running' || uD;
+  var sBtn = '<button class="sbtn '+sCls+'"'+(sOn?'':' disabled')+' onclick="'+(uS?'undoLast':'segStart')+'(\''+s+'\')">시작</button>';
+  var dBtn = '<button class="sbtn '+dCls+'"'+(dOn?'':' disabled')+' onclick="'+(uD?'undoLast':'segDone')+'(\''+s+'\')">완료</button>';
+  return '<div class="'+cls+'"><div class="grow"><div class="ttl">'+name+ind+'</div></div>' +
+    '<div class="btns">'+sBtn+dBtn+'</div></div>';
 }
 
 function quantityPanel(){
   var q = state.qty;
-  var rows = q.rows.map(function(r,i){ return itemRow(r, i, 'qty'); }).join('');
+  var rows = q.rows.map(function(r,i){ return itemRow(r, i, 'qty', i===q.rows.length-1); }).join('');
   return '<div class="card" style="border-color:#185FA5"><h2 style="margin-top:0">장비정리 완료 · 아이템 갯수</h2>' +
     rows +
-    '<div style="margin:4px 0 12px"><button class="small" onclick="addRowTo(\'qty\')">+</button></div>' +
     '<input id="q_m" placeholder="메모" value="'+esc(q.memo)+'" oninput="state.qty.memo=this.value" style="margin-bottom:12px">' +
     (state.qmsg ? '<p class="warn">'+esc(state.qmsg)+'</p>' : '') +
     '<button class="primary" onclick="confirmEnd()">완료저장</button></div>';
@@ -10618,11 +10766,11 @@ function quantityPanel(){
 function viewEquip(){
   var info = eqInfo(eqId);
   if(!info) return '<div class="card warn">등록되지 않은 장비 번호입니다: '+esc(eqId)+'</div>' + workerFooter();
-  var mismatch = info.worker!==state.worker ? '<p class="warn">이 장비는 '+esc(info.worker)+' 담당입니다. 본인 장비가 맞는지 확인하세요.</p>' : '';
+  var mismatch = ''; // 장비는 모든 작업자가 사용할 수 있으므로 담당 경고 없음
   var todayDone = state.events.filter(function(e){
     return e.worker===state.worker && e.equipment===eqId && e.confirmed && e.step===FINAL_STEP && e.type==='완료' && localDate(e.time)===todayStr();
   }).length;
-  var h = '<div class="card"><span class="tag">'+esc(info.id)+'</span><h2 style="margin:6px 0">'+esc(info.name)+'</h2>' +
+  var h = stepBar(3) + '<div class="card"><span class="tag">'+esc(info.id)+'</span><h2 style="margin:6px 0">'+esc(info.name)+'</h2>' +
     '<p class="muted">작업자: '+esc(state.worker)+' · '+device()+'</p>'+mismatch+'</div>';
 
   h += doneSummary();
@@ -10652,11 +10800,10 @@ function editForm(e){
     '<label class="muted">시각 (HH:MM)</label><input value="'+esc(d.time)+'" oninput="eSet(\'time\',this.value,false)" style="margin-bottom:8px">' +
     '<label class="muted">단계</label><select onchange="eSet(\'step\',this.value,true)">'+stepOpts+'</select>' +
     '<label class="muted" style="display:block;margin-top:8px">구분</label><select onchange="eSet(\'type\',this.value,true)">' +
-    '<option'+(d.type==='시작'?' selected':'')+'>시작</option><option'+(d.type==='완료'?' selected':'')+'>완료</option></select>';
+    '<option'+(d.type==='시작'?' selected':'')+'>시작</option><option'+(d.type==='완료'?' selected':'')+'>완료</option><option'+(d.type==='시작취소'?' selected':'')+'>시작취소</option><option'+(d.type==='완료취소'?' selected':'')+'>완료취소</option></select>';
   if(isFinal){
     h += '<div class="muted" style="margin-top:8px">아이템 갯수</div>' +
-      d.rows.map(function(r,i){ return itemRow(r, i, 'edit'); }).join('') +
-      '<div style="margin:4px 0 8px"><button class="small" onclick="addRowTo(\'edit\')">+</button></div>';
+      d.rows.map(function(r,i){ return itemRow(r, i, 'edit', i===d.rows.length-1); }).join('');
   }
   h += '<label class="muted" style="display:block;margin-top:8px">메모</label><input value="'+esc(d.memo)+'" oninput="eSet(\'memo\',this.value,false)">' +
     (state.emsg ? '<p class="warn">'+esc(state.emsg)+'</p>' : '') +
@@ -10715,7 +10862,7 @@ function equipSummary(){
     var list = byEq[eqid], sids = [], ivs = [];
     list.forEach(function(e){ if(sids.indexOf(e.sessionId)<0) sids.push(e.sessionId); });
     sids.forEach(function(sid){
-      var ms = list.filter(function(e){ return e.sessionId===sid && e.step===MACHINE_STEP; }).sort(function(a,b){ return a.time<b.time?-1:1; });
+      var ms = effectiveEvents(list.filter(function(e){ return e.sessionId===sid && e.step===MACHINE_STEP; }).sort(function(a,b){ return a.time<b.time?-1:1; }));
       var st = ms.filter(function(e){ return e.type==='시작'; })[0], en = null;
       if(st){ en = ms.filter(function(e){ return e.type==='완료' && e.time>=st.time; })[0] || null; }
       var who = (list.filter(function(e){ return e.sessionId===sid; })[0]||{}).worker || '';
@@ -10869,8 +11016,7 @@ function weditForm(e){
   var info = eqInfo(e.equipment) || {name:e.equipment};
   return '<div class="editbox"><div class="stepname" style="font-size:15px">'+esc(info.name)+'</div>' +
     '<div class="muted" style="margin-top:6px">아이템 갯수</div>' +
-    d.rows.map(function(r,i){ return itemRow(r, i, 'wedit'); }).join('') +
-    '<div style="margin:4px 0 8px"><button class="small" onclick="addRowTo(\'wedit\')">+</button></div>' +
+    d.rows.map(function(r,i){ return itemRow(r, i, 'wedit', i===d.rows.length-1); }).join('') +
     '<input placeholder="메모" value="'+esc(d.memo)+'" oninput="state.wedit.memo=this.value" style="margin-bottom:8px">' +
     (state.wemsg ? '<p class="warn">'+esc(state.wemsg)+'</p>' : '') +
     '<div class="row"><button class="primary" onclick="saveWEdit()">저장</button><button class="ghost" onclick="cancelWEdit()">취소</button></div></div>';
@@ -10935,9 +11081,10 @@ function render(){
     return;
   }
   title.innerHTML = '장비 작업 기록 <span class="muted">시범</span>';
-  if(!state.worker){ app.innerHTML = viewSetup(); return; }
+  if(!state.worker){ app.innerHTML = viewSetup(); playStepBar(); return; }
   app.innerHTML = eqId ? viewEquip() : viewList();
   playSeg();
+  playStepBar();
 }
 
 // ===== QR 라벨 촬영 =====
