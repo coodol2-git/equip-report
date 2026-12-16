@@ -132,6 +132,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertic
 #dash-root h1,#dash-root h2,#dash-root h3,#dash-root p{margin:0}
 #dash-root{text-align:left;line-height:1.5;color:#E2E8F0}
 .dash-mode .wrap{max-width:1400px}
+@media (min-width:768px){body.admin-mode .wrap{max-width:1100px}}
 </style>
 </head>
 <body>
@@ -11108,6 +11109,7 @@ function mountDash(){
 function render(){
   unmountDash();
   document.body.classList.toggle('dash-mode', !!(state.admin && state.dash));
+  document.body.classList.toggle('admin-mode', !!state.admin);
   var app = document.getElementById('app');
   var title = document.getElementById('title');
   if(state.admin){
